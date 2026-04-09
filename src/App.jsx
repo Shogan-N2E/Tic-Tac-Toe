@@ -6,8 +6,11 @@ import Log from './components/Log.jsx';
 import GameOver from './components/GameOver.jsx';
 import { WINNING_COMBINATIONS } from './components/WinningCombinations.js'; 
 
-
-const initialGameBoard = [
+const PLAYERS = {
+  'X': 'Player 1',
+  'O': 'Player 2' 
+};
+const INITIAL_GAME_BOARD = [
     [null, null, null],
     [null, null, null],
     [null, null, null]
@@ -22,28 +25,21 @@ function deriveActivePlayer(gameTurns){
   return currentPlayer;
 }
 
-function App() {
-  const [players, setPlayers] = useState({
-    'X': 'Player 1',
-    'O': 'Player 2' 
-});
+function deriveGameBoard(gameTurns){
+  const gameBoard = INITIAL_GAME_BOARD.map(row => [...row]);
 
-  const [gameTurns, setGameTurns] = useState([]);
-//const [hasWinner, setHasWinner] = useState(false);
-//const [activePlayer, setActivePlayer] = useState('X');
-  
-  const activePlayer = deriveActivePlayer(gameTurns); // this is for the UI to know which player is active
-
-let gameBoard = [...initialGameBoard.map(innerArray => [...innerArray])];
-  
   for(let turn of gameTurns){
     const {square, player} = turn;
     const {row, col} = square;
 
     gameBoard[row][col] = player;
-  } 
+  }
 
-let winner = null;
+  return gameBoard;
+}
+
+function deriveWinner(gameBoard, players){
+  let winner;
 
   for (const combination of WINNING_COMBINATIONS){
     const firstSquareSymbol = gameBoard[combination[0].row][combination[0].column];
@@ -54,10 +50,22 @@ let winner = null;
       firstSquareSymbol === secondSquareSymbol && 
       firstSquareSymbol === thirdSquareSymbol)
       {
-       winner = players[firstSquareSymbol]; 
+       return players[firstSquareSymbol]; 
     }
   }
+  return winner;
+}
 
+function App() {
+  const [players, setPlayers] = useState(PLAYERS);
+
+  const [gameTurns, setGameTurns] = useState([]);
+//const [hasWinner, setHasWinner] = useState(false);
+//const [activePlayer, setActivePlayer] = useState('X');
+  
+const activePlayer = deriveActivePlayer(gameTurns); // this is for the UI to know which player is active
+const gameBoard = deriveGameBoard(gameTurns); 
+const winner = deriveWinner(gameBoard, players);
 const hasDraw = gameTurns.length === 9 && !winner;
 
   function handleSelectSquare(rowIndex, colIndex) {
@@ -91,8 +99,8 @@ const hasDraw = gameTurns.length === 9 && !winner;
     <main>
       <div id="game-container">
         <ol id="players" className="highlight-player">
-          <Player initialName="players 1" symbol="X" isActive={activePlayer === 'X'} onChangeName={handlePlayerNameChange} />
-          <Player initialName="players 2" symbol="O" isActive={activePlayer === 'O'} onChangeName={handlePlayerNameChange} />
+          <Player initialName={PLAYERS.X} symbol="X" isActive={activePlayer === 'X'} onChangeName={handlePlayerNameChange} />
+          <Player initialName={PLAYERS.O} symbol="O" isActive={activePlayer === 'O'} onChangeName={handlePlayerNameChange} />
         </ol>
         {(winner || hasDraw)  && <GameOver winner={winner} onRestart={handleResetGame} />}
         <GameBoard 
